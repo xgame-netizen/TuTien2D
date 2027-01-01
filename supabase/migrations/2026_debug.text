@@ -1,0 +1,57 @@
+-- sau khi chạy sql phải chạy lệnh :
+npx supabase functions deploy dang-ky --project-ref ovjegrmntnmurdsiujcb
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.p2d_dang_ky_ip TO service_role;
+
+-- 1. Thêm cột user_id (uuid, khớp auth.uid())
+alter table public.p2d_nghi_van
+  add column if not exists user_id uuid;
+
+-- 2. Đảm bảo cột luc có default now() (vì hàm insert không truyền luc)
+alter table public.p2d_nghi_van
+  alter column luc set default now();
+
+-- 3. Index cho các câu kiểm tra trùng lặp theo user_id + luc
+create index if not exists p2d_nghi_van_user_id_luc_idx
+  on public.p2d_nghi_van (user_id, luc desc);
+
+-- 4. Reload PostgREST schema cache
+notify pgrst, 'reload schema';
+
+--------------------------------
+ xoá tài khoản 
+ select count(*) as tong_user from auth.users;
+select count(*) as tong_bang from public.p2d_bang;
+select count(*) as tong_cho_xoa from public.p2d_xin_xoa;
+do $$
+declare
+  r record;
+  v_tong integer := 0;
+begin
+  for r in
+    select id from auth.users order by id
+  loop
+    perform public.p2d_xoa_mot(r.id);
+    v_tong := v_tong + 1;
+  end loop;
+
+  delete from public.p2d_xin_xoa;
+  raise notice 'Da xoa % tai khoan', v_tong;
+end;
+$$;
+select
+  (select count(*) from auth.users) as con_user,
+  (select count(*) from public.p2d_xin_xoa) as con_cho_xoa,
+  (select count(*) from public.p2d_sao_luu) as con_sao_luu,
+  (select count(*) from public.p2d_bang) as con_bang;
+=====================================================
+file data/realms.json
+   {"kind": "ket-dan", "waves": 12, "dmg_mul": 5.5, "khoa": {"_note": "Lên Hóa Thần TẠM KHOÁ (chủ dự án 27/11/2026 04:38: \"tạm thời hoá thần chưa cho gamer đột phá, ấn cái là 100 tia cùng dí xuống thất bại ngay lập tức, để mình thiết kế hiệu ứng xong đã rồi mới cho đột phá\"; src/game/tribulation.js khoa). tia: số đạo sét, giay: dồn trong bao lâu, r: rải quanh người, cho: chờ thêm rồi báo thất bại. Không trừ máu, không mất linh khí. Mở lại: xoá khối khoa.", "tia": 100, "giay": 0.8, "r": 46, "cho": 0.7, "bao": "Thiên đạo chưa mở đường Hóa Thần: trăm đạo thiên lôi giáng xuống đánh tan. Linh khí vẫn còn nguyên, chờ ngày cửa trời mở."}},
+=====================================================
+lệnh update của supabase :
+npx supabase functions deploy dang-ky --project-ref ovjegrmntnmurdsiujcb
+
+=====================================================
+=====================================================
+=====================================================
+=====================================================
+=====================================================

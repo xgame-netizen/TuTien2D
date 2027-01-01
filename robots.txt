@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://xgame-netizen.github.io/TuTien2D/sitemap.xml
