@@ -83,14 +83,19 @@ export function tribDoc(game, id, base) {
 }
 
 // Helper đồng bộ phien_ban sau khi RPC đổi trực tiếp p2d_nhan_vat (tránh p2d_luu2 báo phien_ban_cu)
+// function syncCloudVersion(game, pb) {
+//   if (typeof pb === 'number') {
+//     game.cloudVer = pb;
+//     if (game.cloud) game.cloud.version = pb;
+//     if (game.save) game.save._ver = pb;
+//   }
+// }
 function syncCloudVersion(game, pb) {
   if (typeof pb === 'number') {
     game.cloudVer = pb;
-    if (game.cloud) game.cloud.version = pb;
-    if (game.save) game.save._ver = pb;
+    game.cloud?.syncVersion?.(pb);
   }
 }
-
 // Quay tộc offline dự phòng khi không có tài khoản cloud (dùng cùng công thức data/tiem-nang.json)
 function rollLocalToc(data, currentToc) {
   const T = data?.['tiem-nang'];
@@ -134,9 +139,23 @@ function drinkHoanTocPill(game, id, u) {
 
   game.docTocBusy = true;
   import('../net/doi-toc.js')
-    .then(m => m.drinkHoanTocDan())
-    .then(res => applyLocal(res, Date.parse(res.het_luc) || (now + 7 * 86400000)))
+    .then(m => {
+      const job = () => m.drinkHoanTocDan();
+      if (game.cloud?.run) {
+        return game.cloud.run(job, res => {
+          s.tiem = { ...s.tiem, toc: res.toc_moi, goc: res.goc };
+          s.pills[id] = Math.max(0, (s.pills[id] || 0) - 1);
+          s.docTocHetLuc = res.het_luc || new Date(Date.now() + 7 * 86400000).toISOString();
+          syncCloudVersion(game, res.phien_ban);
+          game.refreshStats();
+          const tenMoi = game.data?.['tiem-nang']?.toc?.[res.toc_moi]?.ten || res.toc_moi;
+          game.toast(`Hoán tộc thành công → ${tenMoi} (độc đan 7 ngày)`, 3);
+        });
+      }
+      return job().then(res => applyLocal(res, Date.parse(res.het_luc) || (Date.now() + 7 * 86400000)));
+    })
     .catch(e => {
+      if (e?.message === 'phien_ban_cu') return;
       const msgMap = {
         dang_doc_dan: 'Đang nhiễm độc đan đổi tộc, hãy chờ 7 ngày hoặc dùng Giải Độc Đan',
         chua_co_dan: 'Không đủ Hoán Tộc Đan trên máy chủ',

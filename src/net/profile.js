@@ -65,6 +65,12 @@ async function rpcGiu(fn, args, token) {
   } catch (e) { return { data: null, error: { message: String(e?.message || e), code: 'mang' } }; }
 }
 
+function syncVersion(pb) {
+  if (Number.isInteger(pb) && pb > version) {
+    version = pb;
+    diff.reset();
+  }
+}
 export function createCloudSave({ onConflict, onError, onFix, onOk, retry = {}, nhip = null }) {
   let version = 0, timer = null, pending = null, stopped = false, sending = null, busy = 0;
   const CHAM = nhip?.on ? Math.max(0, +nhip.cham_ms || 0) : 0;   // 0: một nhịp như cũ
@@ -214,7 +220,7 @@ export function createCloudSave({ onConflict, onError, onFix, onOk, retry = {}, 
   // một lần lúc tạo (0) rồi chép thành số chết, nên game.cloud.version luôn là 0 và pickSave (src/game/cloud-guard.js) không bao giờ
   // nhận ra "bản trong máy dựa đúng phiên bản máy chủ hiện tại": người chơi lúc máy chủ chậm (phiên đó chưa lưu lên được lần nào) vào lại
   // là mất phần vừa chơi. Bài thử tools/kiem/luu-hai-nhip.test.mjs giữ chỗ này.
-  return Object.defineProperty(Object.assign(api, { load, save, flush, run, mark, stop }), 'version', { get: () => version, enumerable: true });
+  return Object.defineProperty(Object.assign(api, { load, save, flush, run, mark, stop, syncVersion }), 'version', { get: () => version, enumerable: true });
 }
 
 // Đặt tên hiển thị (khác tên đăng nhập): 2–16 ký tự, mỗi ngày đổi một lần

@@ -81,7 +81,13 @@ function pillSheet(game, k, box, head, txt, changed) {
   box.append(head, el('div', 'd-line', p.desc || ''));
   if (p.use?.qi && L) box.append(el('div', 'd-line', qiPillLeft(game) > 0 ? L.left.replace('{n}', qiPillLeft(game)) : `Đan độc: viên kế tiếp còn ${Math.round(qiPillRate(game) * 100)}% hiệu quả.`));
   const row = el('div', 'd-primary'), b = el('button', 'act-btn primary', 'Dùng');
-  b.onclick = () => { const m = usePill(game, k); game.toast(m ? `${p.name}: ${m}` : 'Lúc này dùng không có tác dụng.', 2.2); if (m) { game.sfx('levelup'); changed(); } };
+  // b.onclick = () => { const m = usePill(game, k); game.toast(m ? `${p.name}: ${m}` : 'Lúc này dùng không có tác dụng.', 2.2); if (m) { game.sfx('levelup'); changed(); } };
+  b.onclick = () => {
+    const m = usePill(game, k);
+    game.toast(m ? `${p.name}: ${m}` : 'Lúc này dùng không có tác dụng.', 2.2);
+    if (m) game.sfx('levelup');
+    if (!p.use?.doi_toc && !p.use?.giai_doc_toc && !p.use?.x2 && !p.use?.toa_vong && m) changed();
+  };
   row.append(b); box.append(row);
   const auto = k === D.cave.pill_button ? ['autoPillPct', 'máu'] : k === D.cave.mana_pill ? ['autoManaPct', 'linh lực'] : null;
   if (auto) {   // góp ý #106: tự uống đan hồi máu khi máu dưới mức đã chọn; Hồi Linh Đan như vậy theo linh lực (04/11/2026)

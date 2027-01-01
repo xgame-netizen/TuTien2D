@@ -47,6 +47,21 @@ create index if not exists p2d_nghi_van_user_idx on public.p2d_nghi_van (user_id
 alter table public.p2d_nghi_van enable row level security;
 revoke all on table public.p2d_nghi_van from anon, authenticated;
 
+-- 1. Thêm cột user_id (uuid, khớp auth.uid())
+alter table public.p2d_nghi_van
+  add column if not exists user_id uuid;
+
+-- 2. Đảm bảo cột luc có default now() (vì hàm insert không truyền luc)
+alter table public.p2d_nghi_van
+  alter column luc set default now();
+
+-- 3. Index cho các câu kiểm tra trùng lặp theo user_id + luc
+create index if not exists p2d_nghi_van_user_id_luc_idx
+  on public.p2d_nghi_van (user_id, luc desc);
+
+-- 4. Reload PostgREST schema cache
+notify pgrst, 'reload schema';
+
 -- Ngưỡng chỉ số trang bị: khớp data/items.json (tools/check.mjs so sánh). chinh = chỉ số chính lớn nhất của mọi món gốc,
 -- dong = max của dòng phụ; pct = chỉ số phần trăm (không lớn theo cấp).
 create table if not exists public.p2d_chi_so (
@@ -105,6 +120,7 @@ create table if not exists public.p2d_dang_ky_ip (
 create index if not exists p2d_dang_ky_ip_idx on public.p2d_dang_ky_ip (ip, luc desc);
 alter table public.p2d_dang_ky_ip enable row level security;
 revoke all on table public.p2d_dang_ky_ip from anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.p2d_dang_ky_ip TO service_role;
 
 -- ===================== 2. Hàm phụ =====================
 -- Tên mặc định khi chưa đặt: "Đạo hữu" + 4 ký tự (không lộ tên đăng nhập)
