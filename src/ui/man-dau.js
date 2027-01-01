@@ -122,6 +122,16 @@ async function start() {
 }
 
 if (laKhungNgoai) { /* trang ngoài: không có màn tải */ } else {
-  const batDau = () => { startXoayDoc(); start(); createCskhSom(); canhAnhCss(); };   // điện thoại, máy tính bảng cầm ngang: báo xoay dọc (src/ui/xoay-doc.js)
+  // Thay thế đoạn cuối file man-dau.js thành:
+const batDau = () => { 
+  start(); 
+  createCskhSom(); 
+  canhAnhCss(); 
+};
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', batDau);
+} else {
+  batDau();
+}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', batDau); else batDau();
 }

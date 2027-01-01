@@ -226,7 +226,8 @@ async function boot() {
   requestAnimationFrame(frame);
 }
 
-if (!laKhungNgoai) boot().catch(async e => {
+// Thay thế dòng cuối cùng trong main.js:
+boot().catch(async e => {
   console.error(e);
   if (await recoverStale()) return;
   document.getElementById('loading').textContent = 'Lỗi tải game: ' + e.message;

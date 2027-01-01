@@ -1,0 +1,92 @@
+/* 1. Reset toàn màn hình & chống cuộn trang */
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100vw;
+  height: 100dvh; /* dvh tự động co giãn theo thanh địa chỉ trình duyệt mobile */
+  overflow: hidden;
+  background: #0d0b16;
+  touch-action: none; /* Chống zoom/vuốt nhầm trên điện thoại */
+  user-select: none;
+}
+
+/* 2. Canvas game luôn phủ kín 100% khung nhìn */
+#game {
+  position: fixed;
+  inset: 0;
+  width: 100vw !important;
+  height: 100dvh !important;
+  display: block;
+}
+
+/* 3. Vùng an toàn (Safe Area) cho điện thoại tai thỏ / Dynamic Island */
+#hud, #buttons, #menu, #loading {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  box-sizing: border-box;
+}
+
+/* 4. Màn hình đăng nhập (#menu) & Tải (#loading) căn giữa linh hoạt */
+#menu, #loading {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto; /* Nếu màn hình quá thấp (điện thoại nằm ngang), cho phép cuộn form đăng nhập */
+}
+#menu[hidden], #loading[hidden] {
+  display: none !important;
+}
+#login-form, #logged, .ld-box {
+  width: min(90vw, 380px); /* Tự co trên điện thoại nhỏ, giới hạn 380px trên laptop */
+}
+
+/* 5. Các bảng chức năng (.panel, #bag) tự thích ứng Mobile & Laptop */
+.panel, #bag {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  /* Trên điện thoại: chiếm 94% màn hình. Trên Laptop: tối đa rộng 760px, cao 85% màn hình */
+  width: min(94vw, 760px);
+  max-height: 85dvh;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+.panel[hidden], #bag[hidden] {
+  display: none !important;
+}
+
+/* 6. Tinh chỉnh riêng cho Laptop / Màn hình ngang rộng (>= 768px) */
+@media (min-width: 768px) {
+  /* Hộp thoại NPC gọn gàng ở giữa đáy màn hình thay vì kéo dài hết chiều ngang laptop */
+  #dialog {
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(80vw, 680px);
+    bottom: 24px;
+  }
+
+  /* Cụm nút kỹ năng góc phải dưới gọn lại cho vừa tầm chuột/phím */
+  #buttons {
+    right: 24px;
+    bottom: 24px;
+    transform: scale(0.95);
+    transform-origin: bottom right;
+  }
+}
+
+/* 7. Tinh chỉnh riêng cho điện thoại xoay ngang (chiều cao nhỏ < 500px) */
+@media (max-height: 500px) and (orientation: landscape) {
+  #menu h1 { font-size: 1.4rem; margin: 4px 0; }
+  #menu .sub, #menu .health { display: none; } /* Ẩn bớt chữ phụ để form đăng nhập vừa màn hình ngang */
+  #buttons {
+    transform: scale(0.82); /* Thu nhỏ nút bấm một chút để không che mất nhân vật */
+    transform-origin: bottom right;
+  }
+}
