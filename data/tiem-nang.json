@@ -108,11 +108,9 @@
    "loi": "Con cháu những người vun gốc Cây từ thuở khai thiên. Thân như đá núi, đứng đâu là vững đó.",
    "thien_phu": {
     "ten": "Thân Thượng Cổ",
-    "mo_ta": "Tự hồi 250% Sinh lực mỗi giây.",
+    "mo_ta": "Tự hồi 2% Sinh lực mỗi giây.",
     "them": {
-     "regen_pct": 250,
-     "qi_gain": 8000,
-     "atk": 5000
+     "regen_pct": 2
     }
    }
   },
@@ -176,7 +174,32 @@
      "mp_pct": 10
     }
    }
-  }
+  },
+  
+    "bat_tu": {
+        "ten": "Bất Tử tộc",
+        "han": "不",
+        "w": 1,
+        "hiem": "tuyet",
+        "mau": "#fff1b8",
+        "huong": {
+            "hp_pct": 0.45,
+            "def_pct": 0.3,
+            "cdr": 0.25
+        },
+        "loi": "Huyết mạch không chịu dập tắt giữa kiếp nạn; tàn hơi vẫn có thể tụ lại thành đạo hỏa.",
+        "thien_phu": {
+            "ten": "Bất Diệt Đạo Thể",
+            "mo_ta": "Tăng 20% Sinh lực và 10% Hút máu",
+            "them": {
+            "hp_pct": 50,
+            "lifesteal": 10,
+            "regen_pct": 50,
+            "atk": 5000,
+            "crd": 50
+            }
+        }
+    }
  },
  "le": {
   "_note": "Màn lễ (src/ui/le-toc.js): quay_s giây các ấn tộc chạy vòng rồi chậm dần, dừng ở tộc quay được; dong_s giây giữa hai dòng chỉ số; tu_dong_s: đang Tự hành / Tự đánh thì tự nhận sau ngần này giây. Tiếng: sfx.*. mo: cảnh giới thấp nhất để Cây gọi tên huyết mạch (1 = Trúc Cơ, 25/11/2026). co_mat_s: lễ chỉ tự mở khi người chơi vừa chạm màn / bấm phím thật trong bấy nhiêu giây (src/game/co-mat.js): đang treo máy thì chờ.",
