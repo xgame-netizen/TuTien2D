@@ -118,11 +118,14 @@ function applyHoanTocRes(game, id, u, res, fallbackHetMs) {
   s.docTocHetLuc = res.het_luc || new Date(fallbackHetMs ?? (Date.now() + (u.doc_ngay || 7) * 86400000)).toISOString();
   syncCloudVersion(game, res.phien_ban);
   game.refreshStats();
-  game.cloud?.flush?.() ?? game.persist?.();
+  if (fallbackHetMs != null) {
+    game.persist?.();
+  } else {
+    game.cloud?.mark?.(s);
+  }
   const tenMoi = game.data?.['tiem-nang']?.toc?.[res.toc_moi]?.ten || res.toc_moi;
   game.toast(`Hoán tộc thành công → ${tenMoi} (độc đan 7 ngày)`, 3);
 }
-
 function drinkHoanTocPill(game, id, u) {
   const s = game.save;
   if (!s.tiem?.toc || game.docTocBusy) return null;

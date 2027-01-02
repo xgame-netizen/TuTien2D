@@ -195,7 +195,10 @@ export function createCloudSave({ onConflict, onError, onFix, onOk, retry = {}, 
       if (sending) await sending;
       if (pending) { sending = send(); const ok = await sending; sending = null; if (!ok && stopped) throw new Error('phien_ban_cu'); }
       const r = await job();
-      if (r && Number.isInteger(r.phien_ban)) version = Math.max(version, r.phien_ban);diff.reset();   // phiên bản chỉ tăng, không lùi
+      if (r && Number.isInteger(r.phien_ban)) {
+        version = Math.max(version, r.phien_ban);
+        diff.reset();
+      }
       mirror?.(r);
       return r;
     } finally {
@@ -204,8 +207,8 @@ export function createCloudSave({ onConflict, onError, onFix, onOk, retry = {}, 
     }
   }
   function syncVersion(pb) {
-    if (Number.isInteger(pb) && pb > version) {
-      version = pb;
+    if (Number.isInteger(pb) && pb >= version) {
+      version = Math.max(version, pb);
       fails = 0;
       diff.reset();
     }
