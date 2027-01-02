@@ -7,7 +7,6 @@
 // Có tài khoản: máy chủ quay và giữ kết quả (src/net/tiem-nang.js, migration 20261122030000_p2d_tiem_ky_nang.sql). Chơi thử không tài khoản, hoặc máy chủ chưa trả
 // lời: quay tại máy; lúc lưu máy chủ quyết lại theo bảng của nó (cloud-guard.js nhận phần sửa).
 
-
 import { TN, tnOn, quay } from './tiem-nang.js';
 import { startCoMat, coMat } from './co-mat.js';
 
@@ -30,8 +29,11 @@ export async function leToc(game, ai = 'he-thong', opts = {}) {
   try {
     const L = T.le, loi = L[ai === 'truong-thon' ? 'truong_thon' : 'he_thong'], ten = tenAi(game, ai);
     await game.dialog.say([[ten, loi.truoc]]);
-    const kq = await xinQuay(game);
+
     const prev = s.tiem || {};
+    const canKeep = !opts.reRoll && prev.toc && T.toc[prev.toc];
+    const kq = canKeep ? { toc: prev.toc, goc: prev.goc || {} } : await xinQuay(game);
+
     s.tiem = {
       toc: kq.toc,
       goc: kq.goc,
@@ -39,7 +41,8 @@ export async function leToc(game, ai = 'he-thong', opts = {}) {
       tay: opts.resetTay ? 0 : (prev.tay || 0),
     };
     game.refreshStats();
-    game.persist();
+    if (!canKeep) game.persist();
+
     await game.leTocUI?.(kq);
     const t = T.toc[kq.toc];
     if (t) await game.dialog.say([[ten, loi[t.hiem].replace(/\{toc\}/g, t.ten)]]);
@@ -53,7 +56,7 @@ export function createLeToc(game) {
   game.quayTocMayChu ??= async () => (game.cloud ? (await import('../net/tiem-nang.js')).quayToc() : null);
   setInterval(() => {
     const s = game.save;
-    if (!tnOn(game.data) || !s?.element || game.leDang || !tocMo(game)) { yen = 0; return; }
+    if (!tnOn(game.data) || !s?.element || s.tiem?.toc || game.leDang || !tocMo(game)) { yen = 0; return; }
     const ban = !coMat(game, T(game).le.co_mat_s) || !(game.manLang?.() ?? true) || game.story?.busy || game.trib?.active || game.duel || game.ghost || game.uiOpen || game.mobs?.some(m => m.aggro && m.hp > 0);
     if (ban) { yen = 0; return; }
     if (++yen >= (T(game).le.yen_s ?? 4)) { yen = 0; leToc(game, 'he-thong'); }
