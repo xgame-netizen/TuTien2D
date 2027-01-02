@@ -126,6 +126,57 @@ function applyHoanTocRes(game, id, u, res, fallbackHetMs) {
   const tenMoi = game.data?.['tiem-nang']?.toc?.[res.toc_moi]?.ten || res.toc_moi;
   game.toast(`Hoán tộc thành công → ${tenMoi} (độc đan 7 ngày)`, 3);
 }
+function rollFixedToc(data, targetToc) {
+  const T = data?.['tiem-nang'];
+  const cfg = T?.toc?.[targetToc];
+  if (!cfg?.huong) return null;
+  const [a, b] = T.quay?.tong || [6, 10];
+  const tong = a + (b - a) * Math.random();
+  const lech = T.quay?.lech ?? 0;
+  const phan = Object.entries(cfg.huong).map(([k, p]) => [k, p * (1 + (Math.random() * 2 - 1) * lech)]);
+  const sum = phan.reduce((s, [, p]) => s + p, 0) || 1;
+  const goc = Object.fromEntries(phan.map(([k, p]) => [k, Math.round((tong * p / sum) * 10) / 10]));
+  return { toc: targetToc, goc };
+}
+
+function drinkFixedTocPill(game, id, u, targetToc, rpcFnName, label) {
+  const s = game.save;
+  if (!s.tiem?.toc || game.docTocBusy) return null;
+  const now = Date.now();
+  const hetLocal = Date.parse(s.docTocHetLuc || 0) || 0;
+  if (hetLocal > now) return 'Đang nhiễm độc đan đổi tộc, chưa thể dùng lại';
+
+  if (!game.cloud) {
+    const rolled = rollFixedToc(game.data, targetToc);
+    if (!rolled) return null;
+    applyHoanTocRes(game, id, u, { toc_moi: rolled.toc, goc: rolled.goc }, now + (u.doc_ngay || 7) * 86400000);
+    return `${label} phát tác, huyết mạch đổi sang Bất Tử tộc`;
+  }
+
+  game.docTocBusy = true;
+  import('../net/doi-toc.js')
+    .then(async m => {
+      const job = () => m[rpcFnName]();
+      if (game.cloud?.run) {
+        return game.cloud.run(job, res => applyHoanTocRes(game, id, u, res));
+      }
+      const res = await job();
+      applyHoanTocRes(game, id, u, res, Date.parse(res.het_luc));
+    })
+    .catch(e => {
+      if (e?.message === 'phien_ban_cu') return;
+      const msgMap = {
+        dang_doc_dan: 'Đang nhiễm độc đan đổi tộc, hãy chờ 7 ngày hoặc dùng Giải Độc Đan',
+        chua_co_dan: `Không đủ ${label} trên máy chủ`,
+        chua_co_toc: 'Chưa có huyết mạch để hoán tộc',
+        thieu_toc_bat_tu: 'Máy chủ chưa cấu hình Bất Tử tộc',
+        net: `Lỗi mạng khi dùng ${label}`
+      };
+      game.toast(msgMap[e.message] || msgMap.net, 2.8);
+    })
+    .finally(() => { game.docTocBusy = false; });
+  return `Đang dùng ${label}...`;
+}
 function drinkHoanTocPill(game, id, u) {
   const s = game.save;
   if (!s.tiem?.toc || game.docTocBusy) return null;
@@ -212,6 +263,7 @@ export function usePill(game, id) {
   if (u.x2) return drinkX2Pill(game, id, u);
   if (u.toa_vong) return uongToaVong(game, id, u);
   if (u.doi_toc) return drinkHoanTocPill(game, id, u);
+  if (u.toc_bat_tu) return drinkFixedTocPill(game, id, u, 'bat_tu', 'drinkBatTuDan', 'Bất Tử Đan');
   if (u.giai_doc_toc) return drinkGiaiDocPill(game, id);
   if (u.heal) {
     if (p.hp >= p.maxHp) return null;

@@ -19,3 +19,8 @@ export async function drinkGiaiDocDan() {
   if (error) throw new Error(code(error));
   return data; // { ok, cleared, phien_ban }
 }
+export async function drinkBatTuDan() {
+  const { data, error } = await supabase.rpc('p2d_uong_bat_tu_dan');
+  if (error) throw new Error(code(error));
+  return data; // { toc_cu, toc_moi, goc, het_luc, phien_ban }
+}
