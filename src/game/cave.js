@@ -111,6 +111,17 @@ function rollLocalToc(data, currentToc) {
   const goc = Object.fromEntries(phan.map(([k, p]) => [k, Math.round((tong * p / sum) * 10) / 10]));
   return { toc, goc };
 }
+function applyHoanTocRes(game, id, u, res, fallbackHetMs) {
+  const s = game.save;
+  s.tiem = { ...(s.tiem || {}), toc: res.toc_moi, goc: res.goc };
+  s.pills[id] = Math.max(0, (s.pills[id] || 0) - 1);
+  s.docTocHetLuc = res.het_luc || new Date(fallbackHetMs ?? (Date.now() + (u.doc_ngay || 7) * 86400000)).toISOString();
+  syncCloudVersion(game, res.phien_ban);
+  game.refreshStats();
+  game.cloud?.flush?.() ?? game.persist?.();
+  const tenMoi = game.data?.['tiem-nang']?.toc?.[res.toc_moi]?.ten || res.toc_moi;
+  game.toast(`Hoán tộc thành công → ${tenMoi} (độc đan 7 ngày)`, 3);
+}
 
 function drinkHoanTocPill(game, id, u) {
   const s = game.save;
@@ -119,40 +130,22 @@ function drinkHoanTocPill(game, id, u) {
   const hetLocal = Date.parse(s.docTocHetLuc || 0) || 0;
   if (hetLocal > now) return 'Đang nhiễm độc đan đổi tộc, chưa thể dùng lại';
 
-  const applyLocal = (res, hetMs) => {
-    s.tiem = { ...s.tiem, toc: res.toc_moi, goc: res.goc };
-    s.pills[id] = Math.max(0, (s.pills[id] || 0) - 1);
-    s.docTocHetLuc = new Date(hetMs).toISOString();
-    syncCloudVersion(game, res.phien_ban);
-    game.refreshStats();
-    game.persist();
-    const tenMoi = game.data?.['tiem-nang']?.toc?.[res.toc_moi]?.ten || res.toc_moi;
-    game.toast(`Hoán tộc thành công → ${tenMoi} (độc đan 7 ngày)`, 3);
-  };
-
   if (!game.cloud) {
     const rolled = rollLocalToc(game.data, s.tiem.toc);
     if (!rolled) return null;
-    applyLocal({ toc_moi: rolled.toc, goc: rolled.goc }, now + (u.doc_ngay || 7) * 86400000);
+    applyHoanTocRes(game, id, u, { toc_moi: rolled.toc, goc: rolled.goc }, now + (u.doc_ngay || 7) * 86400000);
     return 'Hoán Tộc Đan phát tác, huyết mạch đổi mới';
   }
 
   game.docTocBusy = true;
   import('../net/doi-toc.js')
-    .then(m => {
+    .then(async m => {
       const job = () => m.drinkHoanTocDan();
       if (game.cloud?.run) {
-        return game.cloud.run(job, res => {
-          s.tiem = { ...s.tiem, toc: res.toc_moi, goc: res.goc };
-          s.pills[id] = Math.max(0, (s.pills[id] || 0) - 1);
-          s.docTocHetLuc = res.het_luc || new Date(Date.now() + 7 * 86400000).toISOString();
-          syncCloudVersion(game, res.phien_ban);
-          game.refreshStats();
-          const tenMoi = game.data?.['tiem-nang']?.toc?.[res.toc_moi]?.ten || res.toc_moi;
-          game.toast(`Hoán tộc thành công → ${tenMoi} (độc đan 7 ngày)`, 3);
-        });
+        return game.cloud.run(job, res => applyHoanTocRes(game, id, u, res));
       }
-      return job().then(res => applyLocal(res, Date.parse(res.het_luc) || (Date.now() + 7 * 86400000)));
+      const res = await job();
+      applyHoanTocRes(game, id, u, res, Date.parse(res.het_luc));
     })
     .catch(e => {
       if (e?.message === 'phien_ban_cu') return;
