@@ -196,7 +196,8 @@
             "lifesteal": 10,
             "regen_pct": 50,
             "atk": 5000,
-            "crd": 50
+            "crd": 50,
+            "thorns": 20
             }
         }
     }
